@@ -19,6 +19,7 @@ const GROUPS = {
     api: 'website', title: 'ePaper Settings', sections: [
       ['Newspaper & branding', [['site_name', 'Newspaper name', 'text'], ['site_title', 'Website title', 'text'], ['tagline', 'Tagline', 'text'], ['site_url', 'Website URL', 'text', 'Used in share links, emails and the sitemap'],
         ['site_logo', 'Website logo', 'image'], ['header_logo', 'Header logo', 'image', 'Falls back to the website logo'], ['footer_logo', 'Footer logo', 'image'], ['favicon', 'Favicon', 'image', 'PNG / ICO, square'],
+        ['app_icon', 'App icon', 'image', 'Icon readers see on their phone or computer after "Install App". Square PNG, 512 × 512 px or bigger, with the picture filling most of the square. If empty, the favicon is used.'],
         ['admin_logo', 'Admin panel icon', 'image', 'Square image for the admin sidebar and login page. If empty, the favicon is used, then the newspaper initials.'], ['admin_panel_title', 'Admin panel subtitle', 'text', 'Shown under the newspaper name in the admin sidebar']]],
       ['Contact', [['contact_email', 'Contact email', 'email'], ['contact_number', 'Contact number', 'alias:contact_phone'], ['address', 'Address', 'textarea']]],
       ['Reading defaults', [['default_category_id', 'Default edition', 'category'], ['default_date_mode', 'Default publication date', 'select', [['latest', 'Latest available edition'], ['today', "Today's date (falls back to latest)"]]],

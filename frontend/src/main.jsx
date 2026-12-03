@@ -47,7 +47,11 @@ if (!IS_SUPERADMIN) {
   // Each newspaper is its own installable app with its own notifications
   const link = document.querySelector('link[rel="manifest"]');
   const slug = BASENAME.replace(/^\/n\//, '');
-  if (link) link.href = BASENAME ? `/manifest.webmanifest?_t=${encodeURIComponent(slug)}` : '/manifest.webmanifest';
+  const q = BASENAME ? `?_t=${encodeURIComponent(slug)}` : '';
+  if (link) link.href = `/manifest.webmanifest${q}`;
+  // iPhone / iPad home-screen icon (uses the App icon from Settings)
+  const apple = document.querySelector('link[rel="apple-touch-icon"]');
+  if (apple) apple.href = `/apple-touch-icon.png${q}`;
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.__epInstallPrompt = e; window.dispatchEvent(new Event('ep:installable')); });
   window.addEventListener('load', () => registerSW());
 }

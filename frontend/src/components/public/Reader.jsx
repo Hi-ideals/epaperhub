@@ -13,6 +13,14 @@ import { setCurrentEdition } from '../../store/currentEdition';
 
 /** Coloured share bar (Facebook, X, LinkedIn, Messenger, WhatsApp, copy). */
 function ShareBar({ url, text, image }) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef(null);
+  useEffect(() => { // close the phone share panel on an outside tap
+    if (!open) return undefined;
+    const off = (e) => { if (!wrapRef.current?.contains(e.target)) setOpen(false); };
+    document.addEventListener('pointerdown', off);
+    return () => document.removeEventListener('pointerdown', off);
+  }, [open]);
   const u = encodeURIComponent(url); const tx = encodeURIComponent(text);
   const isMobile = /android|iphone|ipad/i.test(navigator.userAgent);
   const links = [
@@ -24,12 +32,16 @@ function ShareBar({ url, text, image }) {
     ['telegram', 'Telegram', 'telegram', `https://t.me/share/url?url=${u}&text=${tx}`],
   ];
   return (
-    <div className="vk-share">
+    <div className={`vk-share-wrap ${open ? 'open' : ''}`} ref={wrapRef}>
+    {/* Phones: one compact Share button that opens the icons below */}
+    <button type="button" className="vk-share-toggle" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Share"><i className="bi bi-share-fill" /><span>Share</span></button>
+    <div className="vk-share" onClick={() => setOpen(false)}>
       {links.map(([k, label, icon, href]) => (
         <a key={k} className={`vk-share-btn s-${k}`} href={href} target="_blank" rel="noopener noreferrer" aria-label={`Share on ${label}`} title={label}><i className={`bi bi-${icon}`} /></a>
       ))}
       <button type="button" className="vk-share-btn s-instagram" title="Instagram" aria-label="Share on Instagram" onClick={() => shareToInstagram({ url, text, image })}><i className="bi bi-instagram" /></button>
       <button type="button" className="vk-share-btn s-copy" title="Copy link" aria-label="Copy link" onClick={async () => { if (await copyText(url)) toast.success('Link copied'); }}><i className="bi bi-link-45deg" /></button>
+    </div>
     </div>
   );
 }
@@ -185,13 +197,14 @@ export default function Reader({ edition, pageNumber = 1, basePath, highlight })
               </select>
             )}
             <div className="vk-pager">
-              <button className="vk-pg dark" onClick={() => go(1)} disabled={index === 0} title={t('first')} aria-label={t('first')}><i className="bi bi-skip-backward-fill" /></button>
+              <button className="vk-pg dark vk-edge" onClick={() => go(1)} disabled={index === 0} title={t('first')} aria-label={t('first')}><i className="bi bi-skip-backward-fill" /></button>
               <button className="vk-pg dark" onClick={() => go(index)} disabled={index === 0} title={t('prev')} aria-label={t('prev')}><i className="bi bi-caret-left-fill" /></button>
               {from > 1 && <span className="vk-dots">…</span>}
-              {nums.map((n) => <button key={n} className={`vk-pg ${n === index + 1 ? 'active' : ''}`} onClick={() => go(n)} aria-current={n === index + 1}>{n}</button>)}
+              {nums.map((n) => <button key={n} className={`vk-pg vk-num ${n === index + 1 ? 'active' : ''}`} onClick={() => go(n)} aria-current={n === index + 1}>{n}</button>)}
               {to < total && <span className="vk-dots">…</span>}
+              {!a.select && <span className="vk-pos" aria-hidden="true">{index + 1} / {total}</span>}
               <button className="vk-pg dark" onClick={() => go(index + 2)} disabled={index >= total - 1} title={t('next')} aria-label={t('next')}><i className="bi bi-caret-right-fill" /></button>
-              <button className="vk-pg dark" onClick={() => go(total)} disabled={index >= total - 1} title={t('last')} aria-label={t('last')}><i className="bi bi-skip-forward-fill" /></button>
+              <button className="vk-pg dark vk-edge" onClick={() => go(total)} disabled={index >= total - 1} title={t('last')} aria-label={t('last')}><i className="bi bi-skip-forward-fill" /></button>
             </div>
             <div className="vk-tools">
               {a.zoom && <>
@@ -202,8 +215,8 @@ export default function Reader({ edition, pageNumber = 1, basePath, highlight })
               {a.download && <a className="vk-tool icon d-none d-md-inline-flex" href={mediaUrl(`/api/v1/pages/${page.id}/download`)} title={t('download')} aria-label={t('download')}><i className="bi bi-download" /></a>}
               {a.print && <button className="vk-tool icon d-none d-md-inline-flex" onClick={printPage} title={t('print')} aria-label={t('print')}><i className="bi bi-printer" /></button>}
               {a.fullscreen && <button className="vk-tool icon d-none d-sm-inline-flex" onClick={toggleFullscreen} title={t('fullscreen')} aria-label={t('fullscreen')}><i className={`bi ${fullscreen ? 'bi-fullscreen-exit' : 'bi-arrows-fullscreen'}`} /></button>}
-              {a.crop && <button className={`vk-tool ${crop ? 'on' : ''}`} onClick={() => setCrop((c) => !c)} aria-pressed={crop}><i className="bi bi-scissors" /> Clip</button>}
-              {a.archive && <button className={`vk-tool ${archiveOpen ? 'on' : ''}`} onClick={() => setArchiveOpen((o) => !o)} aria-expanded={archiveOpen}><i className="bi bi-calendar3" /> {t('archive')}</button>}
+              {a.crop && <button className={`vk-tool ${crop ? 'on' : ''}`} onClick={() => setCrop((c) => !c)} aria-pressed={crop} title="Clip" aria-label="Clip"><i className="bi bi-scissors" /><span className="vk-tool-label">Clip</span></button>}
+              {a.archive && <button className={`vk-tool ${archiveOpen ? 'on' : ''}`} onClick={() => setArchiveOpen((o) => !o)} aria-expanded={archiveOpen} title={t('archive')} aria-label={t('archive')}><i className="bi bi-calendar3" /><span className="vk-tool-label">{t('archive')}</span></button>}
             </div>
           </div>
           {archiveOpen && (
@@ -232,7 +245,7 @@ export default function Reader({ edition, pageNumber = 1, basePath, highlight })
           {/* Page */}
           <section className="vk-main">
             <div className="vk-title-row">
-              <div>
+              <div className="vk-title-text">
                 <h1 className="vk-title">{(edition.category_name || edition.title).toUpperCase()} Pg- {index + 1}</h1>
                 <div className="vk-date">{formatDate(edition.edition_date, 'DD-MMM-YYYY')}{edition.title !== edition.category_name ? ` · ${edition.title}` : ''}</div>
               </div>

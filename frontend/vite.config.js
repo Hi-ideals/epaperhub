@@ -17,7 +17,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const target = env.VITE_BACKEND_URL || backendFromEnvFile();
   console.log(`  API proxy → ${target}`);
-  const proxy = Object.fromEntries(['/api', '/uploads', '/manifest.webmanifest', '/pwa-icon-192.png', '/pwa-icon-512.png', '/sitemap.xml', '/robots.txt']
+  const proxy = Object.fromEntries(['/api', '/uploads', '/manifest.webmanifest', '/pwa-icon-192.png', '/pwa-icon-512.png', '/pwa-icon-maskable-512.png', '/apple-touch-icon.png', '/sitemap.xml', '/robots.txt']
     .map((p) => [p, { target, changeOrigin: true, configure: (proxy) => proxy.on('error', (err, req, res) => { if (res && !res.headersSent && res.writeHead) { res.writeHead(502, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ success: false, message: `Cannot reach the backend at ${target}. Is \"npm run dev\" running in the backend folder?` })); } }) }]));
   return {
     plugins: [react()],

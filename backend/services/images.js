@@ -274,9 +274,14 @@ async function watermarkPreview(wm, sampleRel) {
 }
 
 /** Render a PWA icon at a given square size from the configured icon/logo. */
-async function squareIcon(srcRel, size) {
+async function squareIcon(srcRel, size, { pad = 0, background = '#ffffff' } = {}) {
   const src = absUpload(srcRel);
-  return sharp(src).resize(size, size, { fit: 'contain', background: { r: 255, g: 255, b: 255, alpha: 1 } }).png().toBuffer();
+  // pad > 0 = "maskable" icon: keep the picture inside the safe zone so Android's round/squircle mask doesn't cut it
+  const inner = Math.round(size * (1 - pad * 2));
+  const art = await sharp(src).resize(inner, inner, { fit: 'contain', background }).png().toBuffer();
+  if (!pad) return sharp(art).flatten({ background }).png().toBuffer();
+  return sharp({ create: { width: size, height: size, channels: 4, background } })
+    .composite([{ input: art, gravity: 'center' }]).flatten({ background }).png().toBuffer();
 }
 
 module.exports = { SIZES, VARIANTS, storeImage, saveOriginal, saveOriginalPdf, splitPdf, renderSource, buildVariants, pdfToImages, cropClip, watermarkPreview, watermarkLayers, squareIcon, absUpload, absOriginal, safeUnlink, assertImage };

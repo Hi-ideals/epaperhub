@@ -146,14 +146,24 @@ const socialRemove = asyncHandler(async (req, res) => {
 });
 
 /* ---- PWA manifest + icons (public) ---- */
+/** Picture used for the installed app: App icon (branding) → PWA icon → PWA logo → favicon. */
+async function appIconSource() {
+  const [p, site] = await Promise.all([settings.getGroup('pwa_settings'), settings.getGroup('website_settings')]);
+  return { src: site.app_icon || p.icon || p.logo || site.favicon || '', background: /^#[0-9a-f]{3,8}$/i.test(p.background_color || '') ? p.background_color : '#ffffff' };
+}
+
 const manifest = asyncHandler(async (req, res) => {
   const p = await settings.getGroup('pwa_settings');
+  const { src: iconSrc } = await appIconSource();
   // Path mode (/n/<slug>) needs its own start_url/scope/id so every newspaper is a separate app
   const slug = req.tenant?.slug;
   const base = req.tenantBase || (req.query._t && slug ? `/n/${slug}` : '');
   const q = base && slug ? `?_t=${encodeURIComponent(slug)}` : '';
-  const icons = p.icon || p.logo
-    ? [{ src: `/pwa-icon-192.png${q}`, sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: `/pwa-icon-512.png${q}`, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }]
+  const v = iconSrc ? `${q ? '&' : '?'}v=${encodeURIComponent(require('crypto').createHash('md5').update(iconSrc).digest('hex').slice(0, 8))}` : '';
+  const icons = iconSrc
+    ? [{ src: `/pwa-icon-192.png${q}${v}`, sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: `/pwa-icon-512.png${q}${v}`, sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: `/pwa-icon-maskable-512.png${q}${v}`, sizes: '512x512', type: 'image/png', purpose: 'maskable' }]
     : [{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' }];
   let start = String(p.start_url || '/');
   if (!start.startsWith('/')) start = `/${start}`;
@@ -166,11 +176,13 @@ const manifest = asyncHandler(async (req, res) => {
   }));
 });
 
-const pwaIcon = (size) => asyncHandler(async (req, res, next) => {
-  const p = await settings.getGroup('pwa_settings');
-  const src = p.icon || p.logo;
-  if (!src) return next(); // fall through to static default icons
-  const buf = await cache.remember(`pwaicon:${src}:${size}`, 3600, () => images.squareIcon(src, size));
+const pwaIcon = (size, maskable = false) => asyncHandler(async (req, res, next) => {
+  const { src, background } = await appIconSource();
+  if (!src) { // no icon uploaded: built-in default icons
+    if (size === 192 || size === 512) { if (!maskable) return next(); }
+    return res.redirect(302, size >= 512 ? '/icons/icon-512.png' : '/icons/icon-192.png');
+  }
+  const buf = await cache.remember(`pwaicon:${src}:${size}:${maskable ? 'm' : 'a'}:${background}`, 3600, () => images.squareIcon(src, size, maskable ? { pad: 0.1, background } : {}));
   res.setHeader('Content-Type', 'image/png');
   res.setHeader('Cache-Control', 'public, max-age=3600');
   res.send(buf);

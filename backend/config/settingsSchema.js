@@ -14,6 +14,7 @@ module.exports = {
     header_logo: S('', 'image'),
     footer_logo: S('', 'image'),
     favicon: S('', 'image'),
+    app_icon: S('', 'image'), // icon of the installed app (home screen / desktop); falls back to the PWA icon, then the favicon
     admin_logo: S('', 'image'), // admin sidebar + login badge (falls back to favicon, then initials)
     admin_panel_title: S('Admin Panel'),
     site_url: S('http://localhost:5173'),

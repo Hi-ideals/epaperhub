@@ -94,6 +94,8 @@ const forTenant = (h, fallback) => (req, res, next) => (req.tenant ? h(req, res,
 app.get('/manifest.webmanifest', forTenant(settingsCtrl.manifest));
 app.get('/pwa-icon-192.png', forTenant(settingsCtrl.pwaIcon(192)));
 app.get('/pwa-icon-512.png', forTenant(settingsCtrl.pwaIcon(512)));
+app.get('/pwa-icon-maskable-512.png', forTenant(settingsCtrl.pwaIcon(512, true)));
+app.get('/apple-touch-icon.png', forTenant(settingsCtrl.pwaIcon(180)));
 app.get('/robots.txt', forTenant(seoCtrl.robots, (req, res) => res.type('text/plain').send('User-agent: *\nDisallow: /superadmin\n')));
 app.get('/sitemap.xml', forTenant(seoCtrl.sitemap));
 
